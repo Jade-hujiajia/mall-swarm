@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mall-agent - 智能导购</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f5; height:100vh; display:flex; flex-direction:column; }
+.header { background: #1a1a2e; color:#fff; padding:14px 20px; text-align:center; font-size:18px; font-weight:600; letter-spacing:1px; }
+.chat-container { flex:1; overflow-y:auto; padding:16px; max-width:800px; width:100%; margin:0 auto; }
+.message { margin-bottom:18px; display:flex; gap:10px; }
+.message.user { flex-direction:row-reverse; }
+.avatar { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+.avatar.bot { background:#e8f4fd; color:#1a73e8; }
+.avatar.user { background:#1a73e8; color:#fff; }
+.bubble { max-width:75%; padding:12px 16px; border-radius:14px; line-height:1.6; font-size:15px; white-space:pre-wrap; word-break:break-word; }
+.bubble.bot { background:#fff; color:#333; box-shadow:0 1px 3px rgba(0,0,0,0.08); }
+.bubble.user { background:#1a73e8; color:#fff; }
+.products { margin-top:12px; display:flex; flex-wrap:wrap; gap:10px; }
+.product-card { background:#fff; border-radius:10px; padding:12px; width:calc(50% - 5px); box-shadow:0 1px 4px rgba(0,0,0,0.06); cursor:pointer; transition:transform .15s; }
+.product-card:hover { transform:translateY(-2px); box-shadow:0 3px 10px rgba(0,0,0,0.1); }
+.product-card .name { font-weight:600; font-size:14px; margin-bottom:4px; color:#1a1a2e; }
+.product-card .sub { font-size:12px; color:#888; margin-bottom:6px; }
+.product-card .meta { display:flex; justify-content:space-between; align-items:center; }
+.product-card .price { font-size:16px; font-weight:700; color:#e53935; }
+.product-card .sales { font-size:11px; color:#999; }
+.suggestions { margin-top:10px; display:flex; flex-wrap:wrap; gap:8px; }
+.suggestion { background:#e8f4fd; color:#1a73e8; border:none; padding:6px 14px; border-radius:16px; font-size:13px; cursor:pointer; transition:background .15s; }
+.suggestion:hover { background:#d0e8fb; }
+.input-area { background:#fff; padding:14px 20px; border-top:1px solid #ddd; display:flex; gap:10px; max-width:800px; width:100%; margin:0 auto; }
+.input-area input { flex:1; padding:10px 16px; border:1.5px solid #ddd; border-radius:22px; font-size:15px; outline:none; transition:border-color .2s; }
+.input-area input:focus { border-color:#1a73e8; }
+.input-area button { background:#1a73e8; color:#fff; border:none; padding:10px 22px; border-radius:22px; font-size:15px; cursor:pointer; font-weight:500; }
+.input-area button:disabled { background:#aaa; cursor:not-allowed; }
+.typing { display:flex; gap:4px; padding:8px 0; }
+.typing span { width:7px; height:7px; background:#aaa; border-radius:50%; animation:blink 1.4s infinite; }
+.typing span:nth-child(2) { animation-delay:.2s; }
+.typing span:nth-child(3) { animation-delay:.4s; }
+@keyframes blink { 0%,60%,100% { opacity:.2; } 30% { opacity:1; } }
+</style>
+</head>
+<body>
+
+<div class="header">智能导购助手 — 小迈</div>
+
+<div class="chat-container" id="chat"></div>
+
+<div class="input-area">
+  <input id="input" type="text" placeholder="输入你想买的商品，比如：推荐一款蓝牙耳机..." autofocus />
+  <button id="sendBtn" onclick="send()">发送</button>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:8501/mall-agent/chat';
+let conversationId = null;
+
+document.getElementById('input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') send();
+});
+
+function send() {
+  const input = document.getElementById('input');
+  const message = input.value.trim();
+  if (!message) return;
+
+  appendMessage('user', message);
+  input.value = '';
+  document.getElementById('sendBtn').disabled = true;
+
+  const typingId = appendTyping();
+
+  const body = { message, user_id: 'web_user_' + Date.now() };
+  if (conversationId) body.conversation_id = conversationId;
+
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  })
+  .then(r => r.json())
+  .then(data => {
+    removeTyping(typingId);
+    conversationId = data.conversation_id;
+    appendMessage('bot', data.reply, data.products, data.suggestions);
+    document.getElementById('sendBtn').disabled = false;
+  })
+  .catch(err => {
+    removeTyping(typingId);
+    appendMessage('bot', '抱歉，导购服务暂时不可用，请稍后重试。');
+    document.getElementById('sendBtn').disabled = false;
+  });
+}
+
+function appendMessage(role, text, products = [], suggestions = []) {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'message ' + role;
+
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar ' + role;
+  avatar.textContent = role === 'bot' ? '🤖' : '👤';
+  div.appendChild(avatar);
+
+  const content = document.createElement('div');
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ' + role;
+  bubble.textContent = text;
+  content.appendChild(bubble);
+
+  if (products && products.length > 0) {
+    const productDiv = document.createElement('div');
+    productDiv.className = 'products';
+    products.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'product-card';
+      card.onclick = () => {
+        document.getElementById('input').value = '帮我看看 ' + p.name;
+        send();
+      };
+      card.innerHTML = `
+        <div class="name">${p.name}</div>
+        <div class="sub">${p.sub_title || ''} | ${p.brand_name || ''}</div>
+        <div class="meta">
+          <span class="price">¥${p.price != null ? p.price.toFixed(2).replace(/\.00$/, '') : '--'}</span>
+          <span class="sales">销量 ${p.sales || 0}</span>
+        </div>
+      `;
+      productDiv.appendChild(card);
+    });
+    content.appendChild(productDiv);
+  }
+
+  if (suggestions && suggestions.length > 0) {
+    const sugDiv = document.createElement('div');
+    sugDiv.className = 'suggestions';
+    suggestions.forEach(s => {
+      const btn = document.createElement('button');
+      btn.className = 'suggestion';
+      btn.textContent = s;
+      btn.onclick = () => {
+        document.getElementById('input').value = s;
+        send();
+      };
+      sugDiv.appendChild(btn);
+    });
+    content.appendChild(sugDiv);
+  }
+
+  div.appendChild(content);
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function appendTyping() {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'message bot';
+  div.id = 'typing-' + Date.now();
+
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar bot';
+  avatar.textContent = '🤖';
+  div.appendChild(avatar);
+
+  const dots = document.createElement('div');
+  dots.className = 'typing';
+  dots.innerHTML = '<span></span><span></span><span></span>';
+  div.appendChild(dots);
+
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div.id;
+}
+
+function removeTyping(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+// 欢迎消息
+window.onload = () => {
+  appendMessage('bot', '你好！我是你的智能导购助手小迈～\n\n可以直接告诉我你想买什么，比如：\n• "推荐一款500以内的蓝牙耳机"\n• "送女朋友什么护肤品好"\n• "想买一台轻薄本，预算8000"\n\n我帮你找到最合适的商品！');
+};
+</script>
+</body>
+</html>

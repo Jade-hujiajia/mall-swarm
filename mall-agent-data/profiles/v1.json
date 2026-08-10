@@ -1,0 +1,20 @@
+{
+  "user_id": "v1",
+  "interests": [
+    "男鞋"
+  ],
+  "brand_preferences": {
+    "NIKE": 2
+  },
+  "category_preferences": {
+    "男鞋": 2
+  },
+  "price_range": {
+    "min": 369.0,
+    "max": 499.0
+  },
+  "total_conversations": 1,
+  "total_products_viewed": 2,
+  "created_at": "2026-07-14T08:35:15.444279",
+  "updated_at": "2026-07-14T08:35:15.445160"
+}

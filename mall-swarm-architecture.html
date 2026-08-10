@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mall-swarm 微服务架构全景图</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --card-bg: #ffffff;
+    --text: #2c3e50;
+    --muted: #7f8c8d;
+    --border: #e8ecf1;
+    --accent: #4a90d9;
+    --tag-bg: #edf2f9;
+    --tag-text: #3a6fb5;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 40px 24px;
+  }
+
+  .container { max-width: 1400px; margin: 0 auto; }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .header .meta {
+    color: var(--muted);
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .header .badge-row {
+    margin-top: 16px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .badge .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* ── Section ── */
+  .section { margin-bottom: 56px; }
+  .section-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 24px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--accent);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title .num {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700;
+  }
+
+  .mermaid-wrap {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px 24px 20px;
+    overflow-x: auto;
+    box-shadow: 0 1px 4px rgba(0,0,0,.04);
+  }
+
+  /* ── Grid cards ── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 20px;
+  }
+  .svc-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.03);
+  }
+  .svc-card h3 {
+    font-size: 17px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .svc-card h3 .port { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .svc-card .desc { color: var(--muted); font-size: 13px; margin: 6px 0 14px; }
+  .svc-card .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .svc-card .tags span {
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .svc-card .tables { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .svc-card .tables h4 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+    color: var(--muted); margin: 8px 0 4px; grid-column: 1/-1;
+  }
+  .svc-card .tables ul {
+    list-style: none;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .svc-card .tables ul li::before { content: '· '; color: var(--accent); font-weight: 700; }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex; gap: 24px; flex-wrap: wrap;
+    margin-bottom: 20px;
+    font-size: 13px; color: var(--muted);
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .legend .line { width: 30px; height: 2px; }
+
+  /* ── Print ── */
+  @media print {
+    body { background: #fff; padding: 0; }
+    .mermaid-wrap, .svc-card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<div class="header">
+  <h1>🏬 mall-swarm 微服务架构全景图</h1>
+  <div class="meta">Spring Cloud Alibaba 2023.0.1 · Spring Boot 3.2.2 · Java 17</div>
+  <div class="badge-row">
+    <span class="badge"><span class="dot" style="background:#4a90d9"></span>9 个微服务 + 3 个 API 模块</span>
+    <span class="badge"><span class="dot" style="background:#e67e22"></span>Nacos 注册/配置中心</span>
+    <span class="badge"><span class="dot" style="background:#e74c3c"></span>Sa-Token + JWT + OAuth2</span>
+    <span class="badge"><span class="dot" style="background:#2ecc71"></span>Spring Cloud Gateway + Sentinel</span>
+    <span class="badge"><span class="dot" style="background:#9b59b6"></span>Spring Boot Admin</span>
+    <span class="badge"><span class="dot" style="background:#1abc9c"></span>Spring AI + LangGraph</span>
+  </div>
+</div>
+
+<!-- ═══════════════ 1. 微服务全景 ═══════════════ -->
+<div class="section">
+  <div class="section-title"><span class="num">1</span>微服务划分全景</div>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+graph TB
+    %% ── Style ──
+    classDef gw fill:#f39c12,stroke:#e67e22,color:#fff,stroke-width:2px
+    classDef biz fill:#4a90d9,stroke:#357abd,color:#fff,stroke-width:2px
+    classDef infra fill:#9b59b6,stroke:#8e44ad,color:#fff,stroke-width:2px
+    classDef ai fill:#1abc9c,stroke:#16a085,color:#fff,stroke-width:2px
+    classDef lib fill:#95a5a6,stroke:#7f8c8d,color:#fff,stroke-width:2px
+    classDef mid fill:#e74c3c,stroke:#c0392b,color:#fff,stroke-width:2px
+    classDef ext fill:#34495e,stroke:#2c3e50,color:#fff,stroke-width:2px
+
+    subgraph 用户入口
+        Browser["🖥 浏览器 / H5 / 小程序"]
+    end
+
+    subgraph 网关层
+        GW["🚪 mall-gateway<br/>Spring Cloud Gateway<br/>:8201<br/>鉴权 · 路由 · 限流 · 聚合文档"]
+    end
+
+    subgraph 认证中心
+        AUTH["🔐 mall-auth<br/>OAuth2 认证中心<br/>:8304<br/>授权码/密码/客户端凭证/刷新令牌"]
+    end
+
+    subgraph 核心业务层
+        ADMIN["⚙️ mall-admin<br/>后台管理系统<br/>:8080<br/>商品·订单·营销·用户·内容"]
+        PORTAL["🛒 mall-portal<br/>前台商城<br/>:8085<br/>首页·购物车·下单·支付·会员"]
+        SEARCH["🔍 mall-search<br/>商品搜索服务<br/>:8081<br/>全文检索·智能推荐"]
+    end
+
+    subgraph "AI智能层 · 独立部署"
+        AI["🤖 mall-ai<br/>Spring AI 服务编排<br/>Feign工具调用"]
+        AGENT["🧠 mall-agent<br/>AI 智能导购 Agent<br/>Python FastAPI + LangGraph"]
+    end
+
+    subgraph 监控运维
+        MONITOR["📊 mall-monitor<br/>Spring Boot Admin<br/>:8101<br/>健康监控·日志·指标"]
+        DEMO["📘 mall-demo<br/>Feign调用演示<br/>:8082"]
+    end
+
+    subgraph 基础库
+        COMMON["📦 mall-common<br/>通用模块<br/>Redis·Knife4j·Logstash"]
+        MBG["🗄 mall-mbg<br/>MyBatis Generator<br/>实体·Mapper·XML"]
+    end
+
+    Browser --> GW
+    GW --> AUTH
+    GW --> ADMIN
+    GW --> PORTAL
+    GW --> SEARCH
+    GW --> DEMO
+    GW --> AI
+    GW --> AGENT
+
+    ADMIN -.-> COMMON
+    ADMIN -.-> MBG
+    PORTAL -.-> COMMON
+    PORTAL -.-> MBG
+    SEARCH -.-> MBG
+    AI -.-> COMMON
+    AUTH -.-> COMMON
+    DEMO -.-> MBG
+
+    AI -.-> AGENT
+
+    class GW gw
+    class ADMIN,PORTAL,SEARCH biz
+    class AUTH,MONITOR,DEMO infra
+    class AI,AGENT ai
+    class COMMON,MBG lib
+    </pre>
+  </div>
+</div>
+
+<!-- ═══════════════ 2. 服务详情卡片 ═══════════════ -->
+<div class="section">
+  <div class="section-title"><span class="num">2</span>各服务职责 &amp; 中间件依赖</div>
+  <div class="card-grid">
+
+    <!-- mall-gateway -->
+    <div class="svc-card">
+      <h3>🚪 mall-gateway <span class="port">:8201</span></h3>
+      <div class="desc">统一入口，路由转发 → Token 校验 → Sentinel 流量控制 → Knife4j 文档聚合</div>
+      <div class="tags">
+        <span>Spring Cloud Gateway</span><span>Sentinel 限流熔断</span><span>Sa-Token (Reactor)</span><span>JWT</span>
+      </div>
+      <div class="tables">
+        <h4>中间件</h4><h4>路由目标 + 限流规则</h4>
+        <ul><li>Redis</li><li>Nacos Discovery/Config</li><li>Sentinel Dashboard :8080</li></ul>
+        <ul><li>mall-auth (100 QPS)</li><li>mall-admin (200 QPS)</li><li>mall-portal (500 QPS)</li><li>mall-search (500 QPS)</li><li>登录接口 10~20 QPS</li><li>下单接口 100 QPS</li></ul>
+      </div>
+    </div>
+
+    <!-- mall-auth -->
+    <div class="svc-card">
+      <h3>🔐 mall-auth <span class="port">:8304</span></h3>
+      <div class="desc">OAuth2 认证中心，通过 mall-admin-api / mall-portal-api Feign 接口委托认证</div>
+      <div class="tags">
+        <span>Sa-Token OAuth2</span><span>JWT</span><span>OpenFeign + Sentinel</span>
+      </div>
+      <div class="tables">
+        <h4>中间件</h4><h4>消费的 API 模块</h4>
+        <ul><li>Redis</li><li>Nacos Discovery/Config</li><li>Sentinel Dashboard</li><li>SBA Client</li></ul>
+        <ul><li>mall-admin-api → /admin/login</li><li>mall-portal-api → /sso/login</li><li>/oauth2/authorize</li><li>/oauth2/token</li></ul>
+      </div>
+    </div>
+
+    <!-- mall-admin -->
+    <div class="svc-card">
+      <h3>⚙️ mall-admin <span class="port">:8080</span></h3>
+      <div class="desc">后台管理系统，提供 mall-admin-api 统一 Feign 接口，含 Sentinel 熔断保护</div>
+      <div class="tags">
+        <span>MyBatis</span><span>Druid</span><span>Sa-Token JWT</span><span>Sentinel</span>
+      </div>
+      <div class="tables">
+        <h4>中间件</h4><h4>业务模块 & API</h4>
+        <ul><li>MySQL (mall)</li><li>Redis</li><li>Nacos Discovery/Config</li><li>Aliyun OSS / MinIO</li><li>Sentinel Dashboard</li><li>SBA Client</li></ul>
+        <ul><li>Pms 商品管理</li><li>Oms 订单管理</li><li>Sms 营销管理</li><li>Cms 内容管理</li><li>Ums 用户权限</li><li>→ mall-admin-api 暴露</li></ul>
+      </div>
+    </div>
+
+    <!-- mall-portal -->
+    <div class="svc-card">
+      <h3>🛒 mall-portal <span class="port">:8085</span></h3>
+      <div class="desc">前台商城，提供 mall-portal-api 统一 Feign 接口，含 Sentinel 熔断保护</div>
+      <div class="tags">
+        <span>MyBatis</span><span>Druid</span><span>Sa-Token JWT</span><span>RabbitMQ</span><span>MongoDB</span><span>Sentinel</span><span>支付宝</span>
+      </div>
+      <div class="tables">
+        <h4>中间件</h4><h4>业务模块 & API</h4>
+        <ul><li>MySQL (mall)</li><li>Redis</li><li>RabbitMQ</li><li>MongoDB</li><li>Aliyun SMS / Alipay SDK</li><li>Nacos Discovery/Config</li><li>Sentinel Dashboard</li><li>SBA Client</li></ul>
+        <ul><li>🏠 首页</li><li>👤 会员 / SSO</li><li>🛒 购物车</li><li>📦 订单</li><li>🏷 商品</li><li>💳 支付宝</li><li>→ mall-portal-api 暴露</li></ul>
+      </div>
+    </div>
+
+    <!-- mall-search -->
+    <div class="svc-card">
+      <h3>🔍 mall-search <span class="port">:8081</span></h3>
+      <div class="desc">商品全文检索，提供 mall-search-api 统一 Feign 接口，含 Sentinel 熔断保护</div>
+      <div class="tags">
+        <span>Elasticsearch</span><span>MyBatis</span><span>Druid</span><span>Sentinel</span>
+      </div>
+      <div class="tables">
+        <h4>中间件</h4><h4>核心接口 & API</h4>
+        <ul><li>Elasticsearch (es:9200)</li><li>MySQL (mall)</li><li>Nacos Discovery/Config</li><li>Sentinel Dashboard</li><li>SBA Client</li></ul>
+        <ul><li>/esProduct/search/*</li><li>/esProduct/agent/search</li><li>/esProduct/agent/suggest</li><li>→ mall-search-api 暴露</li></ul>
+      </div>
+    </div>
+
+    <!-- mall-monitor -->
+    <div class="svc-card">
+      <h3>📊 mall-monitor <span class="port">:8101</span></h3>
+      <div class="desc">Spring Boot Admin 服务端，监控所有微服务健康状态</div>
+      <div class="tags">
+        <span>SBA Server</span><span>Spring Security</span>
+      </div>
+      <div class="tables">
+        <h4>中间件</h4><h4>监控对象</h4>
+        <ul><li>Nacos Discovery</li><li>Spring Security (basic auth)</li></ul>
+        <ul><li>所有注册到 Nacos 的服务</li></ul>
+      </div>
+    </div>
+
+    <!-- mall-ai -->
+    <div class="svc-card">
+      <h3>🤖 mall-ai <span class="port">—</span></h3>
+      <div class="desc">Spring AI 服务编排层，依赖 mall-search-api + mall-portal-api，统一消费 Feign 接口</div>
+      <div class="tags">
+        <span>Spring AI (OpenAI)</span><span>OpenFeign + Sentinel</span><span>Fallback 降级</span>
+      </div>
+      <div class="tables">
+        <h4>中间件</h4><h4>消费的 API 模块</h4>
+        <ul><li>Redis</li><li>Nacos Discovery/Config</li><li>Sentinel Dashboard</li><li>SBA Client</li></ul>
+        <ul><li>mall-search-api → SearchFeignClient</li><li>mall-portal-api → PortalFeignClient</li><li>mall-portal-api → OrderFeignClient</li></ul>
+      </div>
+    </div>
+
+    <!-- mall-agent -->
+    <div class="svc-card">
+      <h3>🧠 mall-agent <span class="port">—</span></h3>
+      <div class="desc">AI 智能导购 Agent，Python FastAPI + LangGraph 实现多轮对话与意图理解</div>
+      <div class="tags">
+        <span>Python</span><span>FastAPI</span><span>LangGraph</span><span>Docker</span>
+      </div>
+      <div class="tables">
+        <h4>技术栈</h4><h4>调用链路</h4>
+        <ul><li>FastAPI</li><li>LangGraph (Agent)</li><li>LLM (远程 API)</li></ul>
+        <ul><li>→ mall-ai (工具调用)</li><li>→ LLM Provider</li></ul>
+      </div>
+    </div>
+
+    <!-- mall-demo -->
+    <div class="svc-card">
+      <h3>📘 mall-demo <span class="port">:8082</span></h3>
+      <div class="desc">演示统一 API 模块的 Feign 调用，依赖 mall-admin-api + mall-portal-api + mall-search-api</div>
+      <div class="tags">
+        <span>OpenFeign</span><span>Sentinel Fallback</span><span>MyBatis</span>
+      </div>
+      <div class="tables">
+        <h4>中间件</h4><h4>消费的 API 模块</h4>
+        <ul><li>MySQL (mall)</li><li>Nacos Discovery/Config</li><li>SBA Client</li></ul>
+        <ul><li>mall-admin-api → AdminFeignClient</li><li>mall-portal-api → PortalFeignClient</li><li>mall-search-api → SearchFeignClient</li></ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════ 3. 调用链路 ═══════════════ -->
+<div class="section">
+  <div class="section-title"><span class="num">3</span>服务调用链路</div>
+
+  <h3 style="font-size:16px;margin:24px 0 12px;color:var(--muted)">3.1 用户请求 → 业务服务</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant U as 👤 用户/客户端
+    participant GW as 🚪 Gateway<br/>:8201
+    participant AUTH as 🔐 mall-auth<br/>:8304
+    participant ADMIN as ⚙️ mall-admin<br/>:8080
+    participant PORTAL as 🛒 mall-portal<br/>:8085
+    participant SEARCH as 🔍 mall-search<br/>:8081
+    participant MQ as 🐇 RabbitMQ
+
+    Note over GW: Sa-Token 全局鉴权<br/>白名单路径直接放行
+
+    rect rgb(245,247,251)
+        Note over U,SEARCH: ① 用户登录流程
+        U->>GW: POST /mall-auth/oauth2/token
+        GW->>GW: 白名单放行
+        GW->>AUTH: 转发请求
+        AUTH->>AUTH: 校验 client_id + secret
+        AUTH-->>GW: 返回 access_token + refresh_token
+        GW-->>U: Bearer token
+    end
+
+    rect rgb(255,251,235)
+        Note over U,ADMIN: ② 后台管理 - 商品管理
+        U->>GW: GET /mall-admin/brand/listAll<br/>Authorization: Bearer {token}
+        GW->>GW: Sa-Token 校验 JWT
+        GW->>ADMIN: 转发请求
+        ADMIN->>ADMIN: 查询 MySQL
+        ADMIN-->>GW: CommonResult
+        GW-->>U: 品牌列表 JSON
+    end
+
+    rect rgb(235,255,245)
+        Note over U,SEARCH: ③ 前台购物流程
+        U->>GW: POST /mall-portal/sso/login
+        GW->>PORTAL: 转发 (白名单)
+        PORTAL->>PORTAL: 校验用户名密码
+        PORTAL-->>GW: access_token + refresh_token
+        GW-->>U: Bearer token
+
+        U->>GW: POST /mall-portal/cart/add
+        GW->>PORTAL: Token 校验通过
+        PORTAL->>PORTAL: 写入购物车 (MySQL)
+
+        U->>GW: POST /mall-portal/order/generate
+        GW->>PORTAL: Token 校验通过
+        PORTAL->>PORTAL: 生成订单 + 扣减库存
+        PORTAL->>MQ: 发送延迟消息 (60min 取消)
+        PORTAL-->>U: 订单信息 + 支付宝支付链接
+    end
+
+    rect rgb(245,240,255)
+        Note over U,SEARCH: ④ 商品搜索
+        U->>GW: GET /mall-search/esProduct/search/simple?keyword=手机
+        GW->>GW: 白名单放行
+        GW->>SEARCH: 转发请求
+        SEARCH->>SEARCH: Elasticsearch 全文检索
+        SEARCH-->>GW: 搜索结果
+        GW-->>U: 商品列表 JSON
+    end
+
+    rect rgb(255,240,240)
+        Note over MQ,PORTAL: ⑤ 延迟取消未支付订单
+        MQ-->>PORTAL: 60min 后消费 cancelOrderQueue
+        PORTAL->>PORTAL: 检查订单状态 (是否已支付)
+        alt 未支付
+            PORTAL->>PORTAL: 取消订单 + 释放库存
+        else 已支付
+            PORTAL->>PORTAL: 不处理
+        end
+    end
+    </pre>
+  </div>
+
+  <h3 style="font-size:16px;margin:40px 0 12px;color:var(--muted)">3.2 Feign 统一 API 调用关系（改造后）</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+graph LR
+    classDef caller fill:#1abc9c,stroke:#16a085,color:#fff,stroke-width:2px
+    classDef api fill:#f39c12,stroke:#e67e22,color:#fff,stroke-width:2px
+    classDef target fill:#4a90d9,stroke:#357abd,color:#fff,stroke-width:2px
+
+    subgraph 消费者
+        AUTH["🔐 mall-auth<br/>(OAuth2 委托登录)"]:::caller
+        DEMO["📘 mall-demo<br/>(Feign 演示)"]:::caller
+        AI["🤖 mall-ai<br/>(AI 工具调用)"]:::caller
+    end
+
+    subgraph "API 模块 · 统一 Feign 接口 + Fallback"
+        ADMIN_API["📦 mall-admin-api<br/>AdminFeignClient<br/>+ FallbackFactory"]:::api
+        PORTAL_API["📦 mall-portal-api<br/>PortalFeignClient<br/>+ OrderFeignClient<br/>+ FallbackFactory"]:::api
+        SEARCH_API["📦 mall-search-api<br/>SearchFeignClient<br/>+ FallbackFactory"]:::api
+    end
+
+    subgraph 提供者
+        ADMIN["⚙️ mall-admin<br/>:8080"]:::target
+        PORTAL["🛒 mall-portal<br/>:8085"]:::target
+        SEARCH["🔍 mall-search<br/>:8081"]:::target
+    end
+
+    AUTH --> ADMIN_API
+    AUTH --> PORTAL_API
+    DEMO --> ADMIN_API
+    DEMO --> PORTAL_API
+    DEMO --> SEARCH_API
+    AI --> SEARCH_API
+    AI --> PORTAL_API
+
+    ADMIN_API -.->|"Feign RPC"| ADMIN
+    PORTAL_API -.->|"Feign RPC"| PORTAL
+    SEARCH_API -.->|"Feign RPC"| SEARCH
+
+    linkStyle 0,1,2,3,4,5,6 stroke:#e67e22,stroke-width:2px
+    linkStyle 7,8,9 stroke:#4a90d9,stroke-width:1.5px,stroke-dasharray:6 4
+    </pre>
+  </div>
+
+  <h3 style="font-size:16px;margin:40px 0 12px;color:var(--muted)">3.3 AI 智能导购完整链路</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+graph TB
+    classDef user fill:#f39c12,stroke:#e67e22,color:#fff
+    classDef agent fill:#16a085,stroke:#1abc9c,color:#fff
+    classDef ai fill:#1abc9c,stroke:#16a085,color:#fff
+    classDef svc fill:#4a90d9,stroke:#357abd,color:#fff
+
+    USER["👤 用户<br/>"我想买一款适合<br/>打游戏的手机""]:::user
+
+    GW["🚪 Gateway<br/>:8201"]:::user
+
+    AGENT["🧠 mall-agent<br/>Python LangGraph<br/>意图理解 & 对话管理"]:::agent
+
+    LLM["🌐 LLM Provider<br/>(OpenAI / 兼容API)"]:::agent
+
+    AI_SVC["🤖 mall-ai<br/>Spring AI 工具注册<br/>Tool Calling 调度"]:::ai
+
+    SEARCH["🔍 mall-search<br/>商品检索<br/>Elasticsearch"]:::svc
+
+    PORTAL["🛒 mall-portal<br/>会员画像<br/>浏览/收藏/加购"]:::svc
+
+    USER -->|"自然语言请求"| GW
+    GW -->|"路由 /mall-agent/*"| AGENT
+    AGENT -->|"① 理解意图 + 决定工具"| LLM
+    AGENT -->|"② Tool Call 请求"| AI_SVC
+    AI_SVC -->|"③ Feign: 搜索商品"| SEARCH
+    AI_SVC -->|"③ Feign: 查询画像"| PORTAL
+    AI_SVC -->|"③ Feign: 查询订单"| PORTAL
+    SEARCH -->|"④ 搜索结果"| AI_SVC
+    PORTAL -->|"④ 用户数据"| AI_SVC
+    AI_SVC -->|"⑤ 工具结果"| AGENT
+    AGENT -->|"⑥ 组装回复 + 继续对话?"| LLM
+    AGENT -->|"⑦ 最终回复"| USER
+    </pre>
+  </div>
+</div>
+
+<!-- ═══════════════ 4. 中间件全景 ═══════════════ -->
+<div class="section">
+  <div class="section-title"><span class="num">4</span>中间件依赖矩阵</div>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+graph TB
+    classDef mid fill:#e74c3c,stroke:#c0392b,color:#fff,stroke-width:2px
+    classDef svc fill:#4a90d9,stroke:#357abd,color:#fff,stroke-width:2px
+    classDef infra fill:#9b59b6,stroke:#8e44ad,color:#fff,stroke-width:2px
+    classDef ai fill:#1abc9c,stroke:#16a085,color:#fff,stroke-width:2px
+
+    subgraph 中间件层
+        NACOS["🏛 Nacos<br/>注册 · 配置<br/>:8848"]:::mid
+        MYSQL["🗄 MySQL<br/>mall 数据库<br/>:3306"]:::mid
+        REDIS["⚡ Redis<br/>缓存 · Session<br/>:6379"]:::mid
+        ES["🔎 Elasticsearch<br/>全文检索<br/>:9200"]:::mid
+        RABBIT["🐇 RabbitMQ<br/>消息队列<br/>:5672"]:::mid
+        MONGO["🍃 MongoDB<br/>文档存储<br/>:27017"]:::mid
+    end
+
+    subgraph 业务服务
+        GW["🚪 mall-gateway"]:::infra
+        AUTH["🔐 mall-auth"]:::infra
+        ADMIN["⚙️ mall-admin"]:::svc
+        PORTAL["🛒 mall-portal"]:::svc
+        SEARCH["🔍 mall-search"]:::svc
+        DEMO["📘 mall-demo"]:::svc
+        AI["🤖 mall-ai"]:::ai
+    end
+
+    GW -----> NACOS
+    GW -----> REDIS
+    AUTH -----> NACOS
+    AUTH -----> REDIS
+    ADMIN -----> NACOS
+    ADMIN -----> MYSQL
+    ADMIN -----> REDIS
+    PORTAL -----> NACOS
+    PORTAL -----> MYSQL
+    PORTAL -----> REDIS
+    PORTAL -----> RABBIT
+    PORTAL -----> MONGO
+    SEARCH -----> NACOS
+    SEARCH -----> MYSQL
+    SEARCH -----> ES
+    DEMO -----> NACOS
+    DEMO -----> MYSQL
+    AI -----> NACOS
+    AI -----> REDIS
+    </pre>
+  </div>
+
+  <div class="mermaid-wrap" style="margin-top:20px">
+    <pre class="mermaid">
+graph LR
+    classDef svc fill:#4a90d9,stroke:#357abd,color:#fff,stroke-width:2px
+    classDef ext fill:#34495e,stroke:#2c3e50,color:#fff,stroke-width:2px
+    classDef mid fill:#e67e22,stroke:#d35400,color:#fff,stroke-width:2px
+
+    subgraph 外部服务依赖
+        OSS["☁️ Aliyun OSS<br/>对象存储"]:::ext
+        MINIO["📦 MinIO<br/>自建存储"]:::ext
+        SMS["📱 Aliyun SMS<br/>短信验证码"]:::ext
+        ALIPAY["💳 Alipay SDK<br/>沙箱支付"]:::ext
+        OPENAI["🌐 OpenAI API<br/>LLM 大模型"]:::ext
+        SBA["📊 SBA Server<br/>:8101 监控"]:::mid
+    end
+
+    ADMIN["⚙️ mall-admin"]:::svc
+    PORTAL["🛒 mall-portal"]:::svc
+    AI["🤖 mall-ai"]:::ai
+
+    ADMIN --> OSS
+    ADMIN --> MINIO
+    PORTAL --> SMS
+    PORTAL --> ALIPAY
+    AI --> OPENAI
+
+    ADMIN --> SBA
+    PORTAL --> SBA
+    SEARCH["🔍 mall-search"] --> SBA
+    AUTH["🔐 mall-auth"] --> SBA
+    AI --> SBA
+    DEMO["📘 mall-demo"] --> SBA
+    </pre>
+  </div>
+</div>
+
+<!-- ═══════════════ 5. 数据流向总结 ═══════════════ -->
+<div class="section">
+  <div class="section-title"><span class="num">5</span>关键技术栈总结</div>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+graph TB
+    classDef cat fill:#2c3e50,stroke:#1a252f,color:#fff,stroke-width:2px
+    classDef item fill:#ecf0f1,stroke:#bdc3c7,color:#2c3e50
+
+    subgraph 服务治理
+        A1["Nacos 注册中心"]:::item
+        A2["Nacos 配置中心"]:::item
+        A3["Spring Cloud Gateway"]:::item
+        A4["Spring Cloud LoadBalancer"]:::item
+        A5["Sentinel 流量控制"]:::item
+    end
+
+    subgraph 认证鉴权
+        B1["Sa-Token + JWT"]:::item
+        B2["Sa-Token OAuth2"]:::item
+        B3["Sa-Token Reactor (网关)"]:::item
+        B4["Redis Session 共享"]:::item
+    end
+
+    subgraph 数据存储
+        C1["MySQL + MyBatis + Druid"]:::item
+        C2["Elasticsearch (搜索)"]:::item
+        C3["Redis (缓存/Session)"]:::item
+        C4["MongoDB (浏览记录/收藏)"]:::item
+    end
+
+    subgraph 消息 & 支付
+        D1["RabbitMQ (延迟取消订单)"]:::item
+        D2["Alipay SDK (沙箱支付)"]:::item
+    end
+
+    subgraph 对象存储
+        E1["Aliyun OSS"]:::item
+        E2["MinIO 自建存储"]:::item
+    end
+
+    subgraph 监控文档
+        F1["Spring Boot Admin"]:::item
+        F2["Knife4j (API 文档)"]:::item
+        F3["Logstash (日志)"]:::item
+        F4["Actuator (指标)"]:::item
+    end
+
+    subgraph 流量防护
+        H1["Sentinel Gateway 限流"]:::item
+        H2["Feign Fallback 降级"]:::item
+        H3["Nacos 规则持久化"]:::item
+        H4["Sentinel Dashboard"]:::item
+    end
+
+    subgraph AI 能力
+        G1["Spring AI (Tool Calling)"]:::item
+        G2["LangGraph (Agent)"]:::item
+        G3["OpenFeign (服务编排)"]:::item
+    end
+    </pre>
+  </div>
+</div>
+
+<!-- ═══════════════ 6. 部署架构 ═══════════════ -->
+<div class="section">
+  <div class="section-title"><span class="num">6</span>模块依赖关系（编译视角·改造后）</div>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+graph TB
+    classDef root fill:#e74c3c,stroke:#c0392b,color:#fff
+    classDef lib fill:#95a5a6,stroke:#7f8c8d,color:#fff
+    classDef api fill:#f39c12,stroke:#e67e22,color:#fff
+    classDef svc fill:#4a90d9,stroke:#357abd,color:#fff
+
+    ROOT["mall-swarm<br/>根 POM<br/>Spring Boot 3.2.2<br/>Spring Cloud 2023.0.1<br/>Sentinel 2023.0.1.0"]:::root
+
+    COMMON["mall-common<br/>通用模块<br/>Redis · Knife4j · Logstash"]:::lib
+    MBG["mall-mbg<br/>MBG 代码生成<br/>MyBatis · Druid · MySQL"]:::lib
+
+    COMMON --> ROOT
+    MBG --> COMMON
+
+    subgraph "API 模块 · 统一 Feign 接口 + DTO"
+        ADMIN_API["📦 mall-admin-api<br/>AdminFeignClient<br/>+ DTOs + Fallback"]:::api
+        PORTAL_API["📦 mall-portal-api<br/>PortalFeignClient<br/>+ OrderFeignClient + DTOs"]:::api
+        SEARCH_API["📦 mall-search-api<br/>SearchFeignClient<br/>+ DTOs + Fallback"]:::api
+    end
+
+    ADMIN_API --> COMMON
+    PORTAL_API --> COMMON
+    SEARCH_API --> COMMON
+
+    subgraph "提供者 · 实现 API 接口"
+        ADMIN["⚙️ mall-admin"]:::svc --> MBG
+        PORTAL["🛒 mall-portal"]:::svc --> MBG
+        SEARCH["🔍 mall-search"]:::svc --> MBG
+    end
+
+    ADMIN -.->|"暴露接口"| ADMIN_API
+    PORTAL -.->|"暴露接口"| PORTAL_API
+    SEARCH -.->|"暴露接口"| SEARCH_API
+
+    subgraph "消费者 · 依赖 API 模块"
+        AUTH["🔐 mall-auth"]:::svc --> COMMON
+        DEMO["📘 mall-demo"]:::svc --> MBG
+        AI["🤖 mall-ai"]:::svc --> COMMON
+    end
+
+    AUTH --> ADMIN_API
+    AUTH --> PORTAL_API
+    DEMO --> ADMIN_API
+    DEMO --> PORTAL_API
+    DEMO --> SEARCH_API
+    AI --> SEARCH_API
+    AI --> PORTAL_API
+
+    GW["🚪 mall-gateway"]:::svc --> COMMON
+
+    AGENT["🧠 mall-agent<br/>Python Docker<br/>独立编译"]:::lib
+    AGENT -.- AI
+    </pre>
+  </div>
+</div>
+
+<!-- ═══════════════ 7. Sentinel 流量防护 ═══════════════ -->
+<div class="section">
+  <div class="section-title"><span class="num">7</span>Sentinel 流量防护全景</div>
+
+  <h3 style="font-size:16px;margin:24px 0 12px;color:var(--muted)">7.1 Gateway 限流规则</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+graph TB
+    classDef gw fill:#f39c12,stroke:#e67e22,color:#fff,stroke-width:2px
+    classDef rule fill:#e74c3c,stroke:#c0392b,color:#fff,stroke-width:1px
+    classDef ok fill:#2ecc71,stroke:#27ae60,color:#fff,stroke-width:1px
+
+    GW["🚪 mall-gateway<br/>SentinelGatewayFilter<br/>Order: -1 (最高优先级)"]:::gw
+
+    subgraph "路由级限流 · RESOURCE_MODE_ROUTE_ID"
+        R1["mall-admin-route<br/>200 QPS"]:::rule
+        R2["mall-portal-route<br/>500 QPS"]:::rule
+        R3["mall-auth-route<br/>100 QPS"]:::rule
+        R4["mall-search-route<br/>500 QPS"]:::rule
+    end
+
+    subgraph "API 级精准限流 · RESOURCE_MODE_CUSTOM_API_NAME"
+        R5["mall-admin-login<br/>10 QPS<br/>防暴力破解"]:::rule
+        R6["mall-portal-login<br/>20 QPS<br/>防恶意登录"]:::rule
+        R7["mall-order-generate<br/>100 QPS<br/>防刷单"]:::rule
+    end
+
+    subgraph 降级响应
+        FB["HTTP 429 Too Many Requests<br/>{code:429, message:'...'}<br/>区分 Flow/Degrade/System 异常"]:::ok
+    end
+
+    GW --> R1
+    GW --> R2
+    GW --> R3
+    GW --> R4
+    GW --> R5
+    GW --> R6
+    GW --> R7
+    R1 --> FB
+    R2 --> FB
+    R3 --> FB
+    R4 --> FB
+    R5 --> FB
+    R6 --> FB
+    R7 --> FB
+    </pre>
+  </div>
+
+  <h3 style="font-size:16px;margin:40px 0 12px;color:var(--muted)">7.2 Feign 降级链路（以 mall-ai → mall-search 为例）</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant AI as 🤖 mall-ai<br/>SearchTools
+    participant API as 📦 mall-search-api<br/>SearchFeignClient
+    participant SENT as 🛡 Sentinel
+    participant SEARCH as 🔍 mall-search<br/>:8081
+
+    AI->>API: agentSearch(query="耳机")
+    API->>SENT: 检查限流/熔断状态
+
+    alt 正常调用
+        SENT-->>API: 放行
+        API->>SEARCH: GET /esProduct/agent/search
+        SEARCH-->>API: CommonResult { products: [...] }
+        API-->>AI: 搜索结果
+    else 被限流 / 熔断 / 服务不可用
+        SENT-->>API: BlockException / Timeout
+        API->>API: SearchFeignClientFallbackFactory<br/>返回空列表 + 降级提示
+        API-->>AI: CommonResult { total:0, products:[], suggestions:["搜索服务暂不可用"] }
+    end
+    </pre>
+  </div>
+
+  <h3 style="font-size:16px;margin:40px 0 12px;color:var(--muted)">7.3 Sentinel 规则持久化到 Nacos</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+graph LR
+    classDef nacos fill:#e67e22,stroke:#d35400,color:#fff,stroke-width:2px
+    classDef gw fill:#f39c12,stroke:#e67e22,color:#fff,stroke-width:2px
+    classDef dash fill:#ecf0f1,stroke:#bdc3c7,color:#2c3e50
+
+    NACOS["🏛 Nacos Config<br/>:8848<br/>SENTINEL_GROUP"]:::nacos
+
+    subgraph Nacos 中的规则
+        FLOW["mall-gateway-flow-rules<br/>(gw-flow JSON)"]:::dash
+        API_GROUP["mall-gateway-api-group-rules<br/>(gw-api-group JSON)"]:::dash
+    end
+
+    GW["🚪 mall-gateway<br/>启动时加载"]:::gw
+
+    FLOW --> NACOS
+    API_GROUP --> NACOS
+    NACOS -->|"spring.cloud.sentinel.datasource"| GW
+    GW -->|"运行时同步规则变更"| NACOS
+    </pre>
+  </div>
+</div>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<div style="text-align:center;margin-top:60px;color:var(--muted);font-size:13px">
+  <p>mall-swarm 微服务架构全景图（含 *-api 模块 + Sentinel 流量防护）· 改造后 · 2026-08-04</p>
+</div>
+
+</div><!-- .container -->
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    themeVariables: {
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
+      primaryColor: '#edf2f9',
+      primaryTextColor: '#2c3e50',
+      primaryBorderColor: '#4a90d9',
+      lineColor: '#7f8c8d',
+      secondaryColor: '#fef9e7',
+      tertiaryColor: '#eafaf1',
+    },
+    flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },
+    sequence: { useMaxWidth: true, showSequenceNumbers: true },
+  });
+</script>
+</body>
+</html>

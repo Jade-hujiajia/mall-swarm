@@ -1,0 +1,42 @@
+# Maven
+target/
+*.jar
+*.war
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Test results
+test/performance/results/
+
+# Docker volumes
+mydata/
+mnt/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Backups / temp
+*.bak
+*.tmp
+mall-admin-web/
+mall-app-web-master/
+mall-portal-web/
+.claude/
+mnt/

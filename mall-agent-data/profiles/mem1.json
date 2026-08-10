@@ -1,0 +1,25 @@
+{
+  "user_id": "mem1",
+  "interests": [
+    "男鞋",
+    "手机通讯"
+  ],
+  "brand_preferences": {
+    "NIKE": 4,
+    "华为": 2,
+    "小米": 2,
+    "苹果": 2
+  },
+  "category_preferences": {
+    "手机通讯": 6,
+    "男鞋": 4
+  },
+  "price_range": {
+    "min": 369.0,
+    "max": 5499.0
+  },
+  "total_conversations": 2,
+  "total_products_viewed": 10,
+  "created_at": "2026-07-14T09:08:13.699241",
+  "updated_at": "2026-07-14T09:08:52.790483"
+}

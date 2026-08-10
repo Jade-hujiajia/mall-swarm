@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mall API 测试面板</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #1a1a2e, #16213e); color: #fff; padding: 20px 40px; }
+    .header h1 { font-size: 20px; }
+    .header span { font-size: 13px; opacity: 0.7; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    .panel { background: #fff; border-radius: 8px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .panel-title { padding: 14px 20px; border-bottom: 1px solid #f0f0f0; font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+    .panel-body { padding: 20px; }
+    .row { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; align-items: flex-end; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: #888; font-weight: 500; }
+    .field input, .field select { padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 14px; outline: none; width: 200px; }
+    .field input:focus, .field select:focus { border-color: #4096ff; box-shadow: 0 0 0 2px rgba(64,150,255,.1); }
+    button { padding: 8px 20px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; font-weight: 500; transition: all .2s; }
+    .btn-go { background: #4096ff; color: #fff; }
+    .btn-go:hover { background: #1677ff; }
+    .btn-del { background: #ff4d4f; color: #fff; }
+    .pre-box { background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 6px; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 13px; max-height: 400px; overflow: auto; white-space: pre-wrap; word-break: break-all; line-height: 1.6; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+    .badge-get { background: #e6f4ff; color: #1677ff; }
+    .badge-post { background: #f6ffed; color: #52c41a; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-right: 6px; }
+    .tag-green { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+    .tag-orange { background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🛒 Mall Swarm API 测试面板</h1>
+  <span>网关入口: http://localhost:8201 | CORS 已适配</span>
+</div>
+
+<div class="container">
+
+  <!-- 网关状态 -->
+  <div class="panel">
+    <div class="panel-title">📡 网关状态</div>
+    <div class="panel-body">
+      <div class="row">
+        <span id="gwStatus" style="color:#888;">检测中...</span>
+      </div>
+      <div class="pre-box" id="gwResult" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- 前台商城：无需登录的公开接口 -->
+  <div class="panel">
+    <div class="panel-title">
+      🛍️ 前台商城（公开接口，无需登录）
+      <span class="badge badge-get">GET /mall-portal</span>
+    </div>
+    <div class="panel-body">
+      <div class="row">
+        <button class="btn-go" onclick="callApi('GET', '/mall-portal/home/content', null, 'homeResult')">首页内容</button>
+        <button class="btn-go" onclick="callApi('GET', '/mall-portal/brand/recommendList?pageNum=1&pageSize=6', null, 'homeResult')">推荐品牌</button>
+        <button class="btn-go" onclick="callApi('GET', '/mall-portal/product/categoryTreeList', null, 'homeResult')">商品分类</button>
+      </div>
+      <div class="pre-box" id="homeResult">点击按钮调用接口...</div>
+    </div>
+  </div>
+
+  <!-- 后台管理：需要登录 -->
+  <div class="panel">
+    <div class="panel-title">
+      🔐 后台管理（需先登录获取 Token）
+      <span class="badge badge-post">POST /mall-admin</span>
+    </div>
+    <div class="panel-body">
+      <div class="row">
+        <div class="field"><label>用户名</label><input id="username" value="admin"></div>
+        <div class="field"><label>密码</label><input id="password" type="password" value="macro123"></div>
+        <button class="btn-go" onclick="doLogin()">🔑 登录</button>
+        <span id="tokenStatus" style="font-size:12px;color:#888;align-self:flex-end;">未登录</span>
+      </div>
+      <div class="row" style="margin-top:16px;">
+        <button class="btn-go" onclick="callApi('GET', '/mall-admin/brand/list?pageNum=1&pageSize=5', true, 'adminResult')">品牌列表</button>
+        <button class="btn-go" onclick="callApi('GET', '/mall-admin/product/list?pageNum=1&pageSize=5', true, 'adminResult')">商品列表</button>
+        <button class="btn-go" onclick="callApi('GET', '/mall-admin/order/list?pageNum=1&pageSize=5', true, 'adminResult')">订单列表</button>
+        <button class="btn-del" onclick="logout()">退出登录</button>
+      </div>
+      <div class="pre-box" id="adminResult" style="margin-top:12px;">点击上方按钮调用接口（需先登录）...</div>
+    </div>
+  </div>
+
+  <!-- 搜索服务 -->
+  <div class="panel">
+    <div class="panel-title">
+      🔍 搜索服务
+      <span class="badge badge-get">GET /mall-search</span>
+    </div>
+    <div class="panel-body">
+      <div class="row">
+        <div class="field"><label>搜索关键词</label><input id="searchKeyword" value="手机"></div>
+        <button class="btn-go" onclick="searchProduct()">搜索</button>
+      </div>
+      <div class="pre-box" id="searchResult" style="margin-top:12px;">输入关键词搜索商品...</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ========== 配置 ==========
+const GATEWAY = 'http://localhost:8201';
+let token = null;
+
+// ========== 工具函数 ==========
+function getHeaders(needAuth) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (needAuth && token) {
+    headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
+  }
+  return headers;
+}
+
+async function callApi(method, path, needAuth, resultId) {
+  const resultEl = document.getElementById(resultId);
+  resultEl.textContent = '⏳ 请求中...';
+  try {
+    const url = GATEWAY + path;
+    const options = { method, headers: getHeaders(needAuth) };
+    if (method === 'POST' && arguments[4]) {
+      options.body = JSON.stringify(arguments[4]);
+    }
+    const res = await fetch(url, options);
+    const data = await res.json();
+    resultEl.textContent = `✅ HTTP ${res.status}\n${JSON.stringify(data, null, 2)}`;
+  } catch (e) {
+    resultEl.textContent = `❌ 错误: ${e.message}`;
+  }
+}
+
+// ========== 登录 ==========
+async function doLogin() {
+  const username = document.getElementById('username').value;
+  const password = document.getElementById('password').value;
+  const resultEl = document.getElementById('adminResult');
+  resultEl.textContent = '⏳ 登录中...';
+
+  try {
+    const res = await fetch(GATEWAY + '/mall-admin/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+
+    if (data.code === 200 && data.data) {
+      token = data.data.tokenHead
+        ? data.data.tokenHead + ' ' + data.data.token
+        : data.data.token;
+      document.getElementById('tokenStatus').textContent = '✅ 已登录: ' + username;
+      document.getElementById('tokenStatus').style.color = '#52c41a';
+      resultEl.textContent = `✅ 登录成功!\nToken: ${token}\n\n${JSON.stringify(data, null, 2)}`;
+    } else {
+      resultEl.textContent = `❌ 登录失败:\n${JSON.stringify(data, null, 2)}`;
+    }
+  } catch (e) {
+    resultEl.textContent = `❌ 网络错误: ${e.message}`;
+  }
+}
+
+function logout() {
+  token = null;
+  document.getElementById('tokenStatus').textContent = '未登录';
+  document.getElementById('tokenStatus').style.color = '#888';
+  document.getElementById('adminResult').textContent = '已退出登录。';
+}
+
+function searchProduct() {
+  const keyword = document.getElementById('searchKeyword').value;
+  callApi('GET', `/mall-search/esProduct/search/simple?keyword=${encodeURIComponent(keyword)}`, false, 'searchResult');
+}
+
+// ========== 启动时检测网关 ==========
+(async function checkGateway() {
+  const statusEl = document.getElementById('gwStatus');
+  const resultEl = document.getElementById('gwResult');
+  try {
+    const res = await fetch(GATEWAY + '/mall-admin/v3/api-docs');
+    if (res.ok) {
+      statusEl.innerHTML = '✅ 网关运行正常，所有服务可达';
+      statusEl.style.color = '#52c41a';
+    }
+  } catch (e) {
+    statusEl.innerHTML = '❌ 网关无法连接，请确认 Docker 服务已启动';
+    statusEl.style.color = '#ff4d4f';
+    resultEl.style.display = 'block';
+    resultEl.textContent = `错误: ${e.message}\n\n请确认:\n1. docker ps | grep mall-gateway\n2. 网关地址: ${GATEWAY}`;
+  }
+})();
+</script>
+</body>
+</html>
